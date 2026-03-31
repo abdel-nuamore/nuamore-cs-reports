@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuamōre — CS Management Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --blue:#DDE3EF; --blue-dark:#4A5A82; --blue-mid:#8E9DC0;
+    --navy:#1E2A45; --dark:#212121; --mid:#555E70; --light-bg:#F4F6FB;
+    --white:#FFFFFF; --green:#22C55E; --green-bg:#DCFCE7;
+    --red:#EF4444; --red-bg:#FEE2E2; --amber:#F59E0B; --amber-bg:#FEF3C7;
+    --purple:#8B5CF6; --purple-bg:#EDE9FE; --border:#E2E8F0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--light-bg);color:var(--dark);font-size:14px;line-height:1.6;}
+
+  /* NAV */
+  nav{background:var(--white);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+  .logo{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:3px;color:var(--navy);}
+  .nav-links{display:flex;gap:8px;flex-wrap:wrap;}
+  .nav-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--white);color:var(--mid);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;font-weight:500;transition:all .15s;}
+  .nav-btn:hover{background:var(--light-bg);}
+  .nav-btn.active{background:var(--blue);color:var(--blue-dark);border-color:var(--blue-mid);font-weight:600;}
+  .nav-dropdown{position:relative;display:inline-block;}
+  .dropdown-menu{display:none;position:absolute;top:calc(100% + 6px);left:0;background:var(--white);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.1);min-width:180px;z-index:200;overflow:hidden;}
+  .dropdown-menu.open{display:block;}
+  .dropdown-item{padding:10px 16px;cursor:pointer;font-size:13px;color:var(--dark);transition:background .1s;}
+  .dropdown-item:hover{background:var(--light-bg);}
+  .dropdown-item.active{background:var(--blue);color:var(--blue-dark);font-weight:600;}
+  .nav-breadcrumb{text-align:center;font-size:12px;color:var(--mid);padding:7px;background:var(--light-bg);border-bottom:1px solid var(--border);}
+
+  /* PAGES */
+  .page{display:none;max-width:920px;margin:0 auto;padding:36px 20px 80px;}
+  .page.active{display:block;}
+
+  /* CARDS */
+  .report-header{background:var(--white);border-radius:12px;padding:28px 32px;margin-bottom:20px;border:1px solid var(--border);}
+  .report-header h1{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;color:var(--navy);margin-bottom:4px;}
+  .week-label{font-size:13px;color:var(--mid);margin-bottom:18px;}
+  .header-pills{display:flex;gap:10px;flex-wrap:wrap;}
+  .pill{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--light-bg);}
+  .pill.green{background:var(--green-bg);color:#16a34a;border-color:#86efac;}
+  .pill.blue{background:var(--blue);color:var(--blue-dark);border-color:var(--blue-mid);}
+  .pill.amber{background:var(--amber-bg);color:#b45309;border-color:#fcd34d;}
+  .pill.red{background:var(--red-bg);color:#b91c1c;border-color:#fca5a5;}
+
+  .section{background:var(--white);border-radius:12px;padding:24px 28px;margin-bottom:18px;border:1px solid var(--border);}
+  .section-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--navy);margin-bottom:3px;}
+  .section-subtitle{font-size:12px;color:var(--mid);margin-bottom:18px;}
+
+  .metric-grid{display:grid;gap:14px;margin-bottom:18px;}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:1fr 1fr 1fr;}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  .metric-card{background:var(--light-bg);border-radius:10px;padding:16px 18px;border:1px solid var(--border);}
+  .metric-card .label{font-size:11px;color:var(--mid);font-weight:500;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px;}
+  .metric-card .value{font-size:26px;font-weight:700;color:var(--navy);line-height:1;margin-bottom:5px;}
+  .metric-card .delta{font-size:12px;font-weight:500;}
+  .delta.pos{color:var(--green);} .delta.neg{color:var(--red);} .delta.neu{color:var(--mid);}
+  .metric-card.green-card{background:var(--green-bg);border-color:#86efac;} .metric-card.green-card .value{color:#16a34a;}
+  .metric-card.red-card{background:var(--red-bg);border-color:#fca5a5;} .metric-card.red-card .value{color:var(--red);}
+  .metric-card.amber-card{background:var(--amber-bg);border-color:#fcd34d;} .metric-card.amber-card .value{color:#b45309;}
+
+  .improvements{background:#F0FDF4;border:1px solid #86efac;border-radius:10px;padding:14px 18px;}
+  .improvements h4{font-size:13px;font-weight:600;color:#16a34a;margin-bottom:8px;}
+  .improvements ul{list-style:none;display:flex;flex-direction:column;gap:4px;}
+  .improvements li{font-size:13px;color:#166534;display:flex;align-items:flex-start;gap:8px;}
+  .improvements li::before{content:"•";font-weight:700;flex-shrink:0;}
+
+  .channel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+  .channel-card{background:var(--light-bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .ch-name{font-size:11px;color:var(--mid);font-weight:500;margin-bottom:3px;}
+  .ch-val{font-size:20px;font-weight:700;color:var(--navy);margin-bottom:1px;}
+  .ch-pct{font-size:11px;color:var(--mid);}
+  .ch-delta{font-size:11px;font-weight:500;margin-top:2px;}
+  .ch-delta.pos{color:var(--green);} .ch-delta.neg{color:var(--red);} .ch-delta.neu{color:var(--mid);}
+
+  .observation{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:11px 15px;font-size:13px;color:var(--blue-dark);margin-top:14px;}
+  .chart-wrap{position:relative;margin:14px 0;}
+
+  .followup-box{background:var(--purple-bg);border:1px solid #c4b5fd;border-radius:10px;padding:14px 18px;margin-top:14px;}
+  .followup-box .fu-title{font-size:13px;font-weight:600;color:var(--purple);margin-bottom:3px;}
+  .followup-box p{font-size:13px;color:#5b21b6;}
+
+  .inquiry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  .inquiry-card{background:var(--light-bg);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .inquiry-card h4{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:3px;}
+  .inquiry-count{font-size:17px;font-weight:700;margin-bottom:8px;}
+  .ic-blue{color:#3B82F6;} .ic-green{color:var(--green);} .ic-red{color:var(--red);}
+  .ic-amber{color:var(--amber);} .ic-purple{color:var(--purple);} .ic-teal{color:#14B8A6;}
+  .ic-pink{color:#EC4899;} .ic-sky{color:#0EA5E9;} .ic-orange{color:#F97316;}
+  .inquiry-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--mid);}
+  .inquiry-row:last-child{border-bottom:none;}
+  .inquiry-row span{font-weight:600;color:var(--dark);}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{text-align:left;padding:9px 11px;font-size:11px;font-weight:600;color:var(--mid);border-bottom:2px solid var(--border);background:var(--light-bg);text-transform:uppercase;letter-spacing:.4px;}
+  tbody tr{border-bottom:1px solid var(--border);}
+  tbody tr:last-child{border-bottom:none;}
+  tbody td{padding:9px 11px;color:var(--dark);}
+  tbody tr:hover{background:var(--light-bg);}
+
+  .score{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;}
+  .score.s5{background:var(--green-bg);color:#16a34a;} .score.s4{background:#DCFCE7;color:#15803d;}
+  .score.s3{background:var(--amber-bg);color:#92400e;} .score.s2{background:#FEF3C7;color:#92400e;}
+  .score.s1{background:var(--red-bg);color:#b91c1c;}
+
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+  .badge.review{background:#FEF3C7;color:#92400e;} .badge.progress{background:#DBEAFE;color:#1d4ed8;}
+  .badge.resolved{background:var(--green-bg);color:#16a34a;} .badge.needs{background:var(--red-bg);color:#b91c1c;}
+  .badge-type{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;border:1px solid;}
+  .badge-type.chargeback{background:#FEE2E2;color:#991b1b;border-color:#fca5a5;}
+  .badge-type.rfi{background:#DBEAFE;color:#1e40af;border-color:#93c5fd;}
+  .badge-type.dispute{background:var(--purple-bg);color:#6d28d9;border-color:#c4b5fd;}
+
+  .reason-bar-wrap{margin-top:10px;}
+  .reason-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .reason-label{font-size:12px;color:var(--mid);width:170px;flex-shrink:0;}
+  .reason-bar-bg{flex:1;background:var(--border);border-radius:4px;height:7px;}
+  .reason-bar{height:7px;border-radius:4px;background:var(--blue-dark);}
+  .reason-val{font-size:12px;font-weight:600;color:var(--dark);width:22px;text-align:right;}
+
+  .tp-timeline{display:flex;flex-direction:column;gap:7px;}
+  .tp-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;border:1px solid var(--border);}
+  .tp-row.pos{background:#F0FDF4;border-color:#86efac;} .tp-row.neg{background:#FFF1F2;border-color:#fca5a5;} .tp-row.neu{background:#FFFBEB;border-color:#fcd34d;}
+  .tp-date{font-size:12px;color:var(--mid);}
+  .tp-stars{font-weight:700;} .tp-stars.pos{color:#16a34a;} .tp-stars.neg{color:var(--red);} .tp-stars.neu{color:var(--amber);}
+  .tp-note{font-size:12px;color:var(--mid);}
+
+  .insights{display:flex;flex-direction:column;gap:7px;margin-top:14px;}
+  .insight-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;padding:9px 13px;border-radius:8px;border:1px solid var(--border);background:var(--light-bg);}
+  .insight-row strong{color:var(--navy);}
+
+  .active-matters{background:var(--amber-bg);border:1px solid #fcd34d;border-radius:8px;padding:13px 16px;margin-top:14px;font-size:13px;color:#78350f;}
+  .win-box{background:var(--green-bg);border:1px solid #86efac;border-radius:8px;padding:13px 16px;margin-top:14px;font-size:13px;color:#166534;}
+  .win-box strong{font-weight:600;}
+  .focus-box{background:var(--red-bg);border:1px solid #fca5a5;border-radius:8px;padding:13px 16px;margin-top:8px;font-size:13px;color:#7f1d1d;}
+
+  footer{text-align:center;padding:36px 20px;color:var(--mid);font-size:12px;}
+  footer .brand{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--navy);letter-spacing:2px;margin-bottom:5px;}
+
+  /* MONTHLY */
+  .comparison-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .comp-card{background:var(--light-bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .comp-label{font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+  .comp-vals{display:flex;gap:8px;align-items:flex-end;margin-bottom:4px;}
+  .comp-jan{font-size:13px;color:var(--mid);}
+  .comp-feb{font-size:22px;font-weight:700;color:var(--navy);}
+  .comp-delta{font-size:12px;font-weight:600;}
+
+  .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  .action-item{background:var(--light-bg);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .action-item h5{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:4px;}
+  .action-item p{font-size:12px;color:var(--mid);}
+
+  .fulfillment-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0;}
+  .fulfillment-card{background:var(--light-bg);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
+  .fulfillment-card .f-count{font-size:26px;font-weight:700;color:var(--navy);}
+  .fulfillment-card .f-label{font-size:12px;color:var(--mid);margin-top:2px;}
+  .fulfillment-card .f-note{font-size:11px;color:#16a34a;margin-top:4px;}
+
+  @media(max-width:600px){
+    .channel-grid,.metric-grid.g4,.comparison-grid{grid-template-columns:1fr 1fr;}
+    .metric-grid.g3{grid-template-columns:1fr 1fr;}
+    .inquiry-grid{grid-template-columns:1fr;}
+    .fulfillment-grid{grid-template-columns:1fr 1fr;}
+    .action-grid{grid-template-columns:1fr;}
+    nav{padding:0 14px;} .nav-links{gap:4px;}
+    .nav-btn{padding:5px 8px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">NUAMŌRE</div>
+  <div class="nav-links">
+
+    <div class="nav-dropdown" id="dd-monthly">
+      <button class="nav-btn" onclick="toggleDD('dd-monthly')">📊 Monthly Reports ▾</button>
+      <div class="dropdown-menu" id="menu-monthly">
+        <div class="dropdown-item" onclick="showPage('feb-monthly')">February 2026</div>
+      </div>
+    </div>
+
+    <div class="nav-dropdown" id="dd-weekly">
+      <button class="nav-btn active" onclick="toggleDD('dd-weekly')">📅 Weekly Reports ▾</button>
+      <div class="dropdown-menu" id="menu-weekly">
+        <div class="dropdown-item" onclick="showPage('w4')">Week Mar 23–29</div>
+        <div class="dropdown-item" onclick="showPage('w3')">Week Mar 16–22</div>
+        <div class="dropdown-item" onclick="showPage('w2')">Week Mar 9–15</div>
+        <div class="dropdown-item" onclick="showPage('w1')">Week Mar 2–8</div>
+      </div>
+    </div>
+
+    <button class="nav-btn" onclick="showPage('refunds')">↩ Refund Reports</button>
+    <button class="nav-btn">✅ Quality Check</button>
+  </div>
+</nav>
+<div class="nav-breadcrumb" id="breadcrumb">Customer Service Reports • Management Dashboard</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WEEK 4 — MAR 23–29
+═══════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-w4">
+  <div class="report-header">
+    <h1>Weekly Report: March 23–29, 2026</h1>
+    <p class="week-label">Week 4 of March 2026</p>
+    <div class="header-pills">
+      <div class="pill blue">✉ Created: 831 tickets</div>
+      <div class="pill green">✓ Closed: 831 tickets</div>
+      <div class="pill amber">↗ CSAT: 88.89%</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↗ Week-over-Week Performance</div>
+    <div class="section-subtitle">Comparison with previous week (March 16–22)</div>
+    <div class="metric-grid g2">
+      <div class="metric-card"><div class="label">Created Tickets</div><div class="value">831</div><div class="delta neg">–5.8% from last week (882)</div></div>
+      <div class="metric-card green-card"><div class="label">Open Tickets</div><div class="value">0</div><div class="delta neu">Zero backlog (was 7 last week)</div></div>
+    </div>
+    <div class="improvements">
+      <h4>✅ Key Improvements This Week</h4>
+      <ul>
+        <li>Maintained zero backlog — all 831 created tickets were closed same week</li>
+        <li>CSAT improved significantly to 88.89% (+18.5% from 75% last week)</li>
+        <li>First response time: 6h 06m (vs 4h 40m last week)</li>
+        <li>Average response time remained excellent at 4h 40m</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💬 Communication Channel Breakdown</div>
+    <div class="section-subtitle">Total tickets: 831</div>
+    <div class="channel-grid">
+      <div class="channel-card"><div class="ch-name">Email</div><div class="ch-val">757</div><div class="ch-pct">91.1%</div><div class="ch-delta neg">–4.2% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram DM</div><div class="ch-val">38</div><div class="ch-pct">4.6%</div><div class="ch-delta pos">+11.8% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Mention</div><div class="ch-val">13</div><div class="ch-pct">1.6%</div><div class="ch-delta pos">+62.5% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">Facebook</div><div class="ch-val">10</div><div class="ch-pct">1.2%</div><div class="ch-delta neg">–50.0% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">Phone</div><div class="ch-val">6</div><div class="ch-pct">0.7%</div><div class="ch-delta neg">–75.0% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Comment</div><div class="ch-val">5</div><div class="ch-pct">0.6%</div><div class="ch-delta neu">0% vs last week</div></div>
+      <div class="channel-card"><div class="ch-name">FB Messenger</div><div class="ch-val">2</div><div class="ch-pct">0.2%</div><div class="ch-delta pos">+100% vs last week</div></div>
+    </div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">CSAT Score</div><div class="value" style="color:var(--amber)">88.89%</div><div class="delta pos">+18.5% from last week</div></div>
+      <div class="metric-card"><div class="label">First Response Time</div><div class="value">6h 06m</div><div class="delta neu">Excellent performance</div></div>
+      <div class="metric-card"><div class="label">Avg Response Time</div><div class="value">4h 40m</div><div class="delta pos">Excellent</div></div>
+    </div>
+    <div class="section-title" style="margin-bottom:6px;font-size:13px;">Daily Ticket Volume — March 23–29</div>
+    <div class="chart-wrap" style="height:220px;"><canvas id="c-w4-daily"></canvas></div>
+    <div class="observation"><strong>Key Observation:</strong> Peak volume on Tuesday (271 tickets) and Friday (205 tickets) due to increased feedback requests. Weekend shows minimal activity, with Sunday seeing 49 tickets.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📂 Inquiry Breakdown by Category</div>
+    <div class="section-subtitle">Total Inquiries: 832 (excluding routine feedback requests)</div>
+    <div class="chart-wrap" style="height:220px;"><canvas id="c-w4-cat"></canvas></div>
+    <div class="followup-box">
+      <div class="fu-title">🔔 Agent Follow Up: 638 tickets</div>
+      <p>635 proactive feedback requests sent. Ongoing commitment to customer feedback collection.</p>
+    </div>
+    <div class="inquiry-grid">
+      <div class="inquiry-card"><h4>Feedback &amp; Suggestions</h4><div class="inquiry-count ic-blue">53 inquiries</div><div class="inquiry-row">Notifications<span>40</span></div><div class="inquiry-row">Auto-reply email<span>13</span></div><div class="inquiry-row">Spam<span>12</span></div><div class="inquiry-row">Wrong company<span>2</span></div></div>
+      <div class="inquiry-card"><h4>Social Media</h4><div class="inquiry-count ic-purple">29 inquiries</div><div class="inquiry-row">Positive feedback<span>27</span></div><div class="inquiry-row">Comment hidden<span>7</span></div><div class="inquiry-row">Neutral Feedback<span>2</span></div></div>
+      <div class="inquiry-card"><h4>Collab, Company &amp; F&amp;S</h4><div class="inquiry-count ic-pink">28 inquiries</div><div class="inquiry-row">Collaboration request<span>28</span></div></div>
+      <div class="inquiry-card"><h4>Order Status</h4><div class="inquiry-count ic-amber">25 inquiries</div><div class="inquiry-row">Tracking Information<span>14</span></div><div class="inquiry-row">Edit order<span>9</span></div><div class="inquiry-row">Order Confirmation<span>6</span></div><div class="inquiry-row">Cancellation request<span>5</span></div><div class="inquiry-row">When will it be shipped?<span>3</span></div></div>
+      <div class="inquiry-card"><h4>Returns</h4><div class="inquiry-count ic-red">18 inquiries</div><div class="inquiry-row">No longer needed<span>5</span></div><div class="inquiry-row">Low Quality<span>4</span></div><div class="inquiry-row">Too Small<span>3</span></div><div class="inquiry-row">Wrong size / Fit<span>2</span></div><div class="inquiry-row">Damaged or Scratched<span>1</span></div></div>
+      <div class="inquiry-card"><h4>Product Inquiry</h4><div class="inquiry-count ic-sky">10 inquiries</div><div class="inquiry-row">Availability<span>6</span></div><div class="inquiry-row">Instructions / Guide<span>4</span></div><div class="inquiry-row">Promotion<span>3</span></div><div class="inquiry-row">Pricing<span>2</span></div><div class="inquiry-row">Color<span>1</span></div></div>
+      <div class="inquiry-card"><h4>Shipping</h4><div class="inquiry-count ic-teal">8 inquiries</div><div class="inquiry-row">Delivered but not received<span>4</span></div><div class="inquiry-row">Exceed delivery timeframe<span>3</span></div><div class="inquiry-row">Lost in transit<span>2</span></div><div class="inquiry-row">Arrived damaged<span>2</span></div><div class="inquiry-row">Delivery failed<span>1</span></div></div>
+      <div class="inquiry-card"><h4>After-sale Service</h4><div class="inquiry-count ic-green">5 inquiries</div><div class="inquiry-row">Faulty clasp<span>3</span></div><div class="inquiry-row">Date doesn't change<span>2</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Customer Satisfaction Survey Results</div>
+    <div class="section-subtitle">CSAT Score: 88.89% | Total Surveys: 9 responses</div>
+    <table><thead><tr><th>Date</th><th>Customer</th><th>Agent</th><th>Score</th><th>Comment</th></tr></thead><tbody>
+      <tr><td>2026-03-28</td><td>Francesca Lucignolo</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-28</td><td>mona wasseh</td><td>Karla</td><td><span class="score s1">1 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-27</td><td>Charbe Furness</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-27</td><td>Annette Pizza</td><td>Karla</td><td><span class="score s4">4 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-27</td><td>–</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>Customer service answered my question clearly and completely</td></tr>
+      <tr><td>2026-03-26</td><td>Elisaveta Pironkova</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-24</td><td>Cheryl Wisner</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-24</td><td>Natalie Koshki</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-24</td><td>Nini Collabs</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↩ Return Analysis</div>
+    <div class="section-subtitle">Total Returns: 18 requests processed this week</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Orders</div><div class="value">362</div><div class="delta pos">+4.0% vs last week (348)</div></div>
+      <div class="metric-card"><div class="label">Return Helper Returns</div><div class="value">14</div><div class="delta pos">–41.7% vs last week (24)</div></div>
+      <div class="metric-card green-card"><div class="label">Return Rate</div><div class="value">3.9%</div><div class="delta pos">–3.0pp vs last week (6.9%)</div></div>
+    </div>
+    <div class="reason-bar-wrap">
+      <div class="reason-row"><div class="reason-label">No longer needed</div><div class="reason-bar-bg"><div class="reason-bar" style="width:100%"></div></div><div class="reason-val">5</div></div>
+      <div class="reason-row"><div class="reason-label">Low Quality</div><div class="reason-bar-bg"><div class="reason-bar" style="width:80%"></div></div><div class="reason-val">4</div></div>
+      <div class="reason-row"><div class="reason-label">Too Small</div><div class="reason-bar-bg"><div class="reason-bar" style="width:60%"></div></div><div class="reason-val">3</div></div>
+      <div class="reason-row"><div class="reason-label">Wrong size / Fit</div><div class="reason-bar-bg"><div class="reason-bar" style="width:40%"></div></div><div class="reason-val">2</div></div>
+      <div class="reason-row"><div class="reason-label">Others (×5)</div><div class="reason-bar-bg"><div class="reason-bar" style="width:20%"></div></div><div class="reason-val">1</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Trustpilot Reviews</div>
+    <div class="section-subtitle">Average Rating: 3.8 ⭐ | Total Reviews: 4 this week</div>
+    <div class="metric-grid g2">
+      <div class="metric-card"><div class="label">Total Reviews</div><div class="value" style="color:var(--amber)">4</div></div>
+      <div class="metric-card"><div class="label">Average Rating</div><div class="value" style="color:var(--amber)">3.8 ⭐</div><div class="delta neu">Mixed feedback this week</div></div>
+    </div>
+    <div class="tp-timeline">
+      <div class="tp-row pos"><div class="tp-date">2026-03-23</div><div class="tp-stars pos">4.0 ⭐</div><div class="tp-note">1 review received</div></div>
+      <div class="tp-row pos"><div class="tp-date">2026-03-24</div><div class="tp-stars pos">5.0 ⭐</div><div class="tp-note">1 review received</div></div>
+      <div class="tp-row neg"><div class="tp-date">2026-03-27</div><div class="tp-stars neg">1.0 ⭐</div><div class="tp-note">1 review received — follow-up needed</div></div>
+      <div class="tp-row pos"><div class="tp-date">2026-03-29</div><div class="tp-stars pos">5.0 ⭐</div><div class="tp-note">1 review received</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⚠️ Disputes &amp; Chargebacks</div>
+    <div class="section-subtitle">Total Amount: $132.76 (Shopify only)</div>
+    <div class="metric-grid g3">
+      <div class="metric-card red-card"><div class="label">Total</div><div class="value">3</div></div>
+      <div class="metric-card amber-card"><div class="label">Under Review / In Progress</div><div class="value">2</div></div>
+      <div class="metric-card green-card"><div class="label">Resolved</div><div class="value">1</div></div>
+    </div>
+    <table><thead><tr><th>Gateway</th><th>Type</th><th>Reason</th><th>Amount</th><th>Status</th><th>Evidence Due</th><th>Evidence Sent</th></tr></thead><tbody>
+      <tr><td>Shopify</td><td><span class="badge-type chargeback">Chargeback</span></td><td>Fraudulent (4837)</td><td><strong>$132.76</strong></td><td><span class="badge review">Under Review</span></td><td>05-05-2026</td><td>03-30-2026</td></tr>
+      <tr><td>Airwallex</td><td><span class="badge-type rfi">RFI</span></td><td>Request for Information</td><td><strong>£112.00</strong></td><td><span class="badge progress">In Progress</span></td><td>N/A</td><td>N/A</td></tr>
+      <tr><td>PayPal</td><td><span class="badge-type dispute">Dispute</span></td><td>Cancellation request</td><td><strong>$127.99</strong></td><td><span class="badge resolved">Resolved</span></td><td>N/A</td><td>N/A</td></tr>
+    </tbody></table>
+    <div class="active-matters"><strong>Active Matters:</strong> 1 Shopify chargeback ($132.76) under review with evidence submitted 03-30-2026. 1 Airwallex RFI (£112) in progress. 1 PayPal dispute resolved through order cancellation.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WEEK 3 — MAR 16–22
+═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-w3">
+  <div class="report-header">
+    <h1>Weekly Report: March 16–22, 2026</h1>
+    <p class="week-label">Week 3 of March 2026</p>
+    <div class="header-pills">
+      <div class="pill blue">✉ Created: 882 tickets</div>
+      <div class="pill green">✓ Closed: 964 tickets</div>
+      <div class="pill amber">↗ CSAT: 75%</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↗ Week-over-Week Performance</div>
+    <div class="section-subtitle">Comparison with previous week (March 9–15)</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Created Tickets</div><div class="value">882</div><div class="delta pos">+49% from last week (593)</div></div>
+      <div class="metric-card"><div class="label">Closed Tickets</div><div class="value">964</div><div class="delta pos">+39% from last week</div></div>
+      <div class="metric-card"><div class="label">Open Tickets</div><div class="value">7</div><div class="delta neu">Low backlog maintained</div></div>
+    </div>
+    <div class="improvements">
+      <h4>✅ Key Improvements This Week</h4>
+      <ul>
+        <li>49% increase in ticket creation handled efficiently with minimal backlog</li>
+        <li>39% increase in closed tickets shows improved team productivity</li>
+        <li>Open tickets remain at only 7, demonstrating excellent response capability</li>
+        <li>First response time improved to 4h 40m</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💬 Communication Channel Breakdown</div>
+    <div class="section-subtitle">Total tickets: 882</div>
+    <div class="channel-grid">
+      <div class="channel-card"><div class="ch-name">Email</div><div class="ch-val">790</div><div class="ch-pct">89.6%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram DM</div><div class="ch-val">34</div><div class="ch-pct">3.9%</div></div>
+      <div class="channel-card"><div class="ch-name">Phone</div><div class="ch-val">24</div><div class="ch-pct">2.7%</div></div>
+      <div class="channel-card"><div class="ch-name">Facebook</div><div class="ch-val">20</div><div class="ch-pct">2.3%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Mention</div><div class="ch-val">8</div><div class="ch-pct">0.9%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Comment</div><div class="ch-val">5</div><div class="ch-pct">0.6%</div></div>
+      <div class="channel-card"><div class="ch-name">FB Messenger</div><div class="ch-val">1</div><div class="ch-pct">0.1%</div></div>
+    </div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">CSAT Score</div><div class="value" style="color:var(--amber)">75%</div><div class="delta neu">Based on 8 survey responses</div></div>
+      <div class="metric-card"><div class="label">First Response Time</div><div class="value">4h 40m</div><div class="delta pos">Excellent</div></div>
+      <div class="metric-card"><div class="label">Messages Received</div><div class="value">627</div><div class="delta neu">Actual workload</div></div>
+    </div>
+    <div class="followup-box">
+      <div class="fu-title">🔔 Agent Follow Up: 648 tickets</div>
+      <p>639 proactive feedback requests sent to customers to gather satisfaction data.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📂 Inquiry Breakdown by Category</div>
+    <div class="section-subtitle">Excluding routine feedback requests</div>
+    <div class="inquiry-grid">
+      <div class="inquiry-card"><h4>Returns</h4><div class="inquiry-count ic-red">25 inquiries</div><div class="inquiry-row">No longer needed<span>10</span></div><div class="inquiry-row">Too Small<span>8</span></div><div class="inquiry-row">Difficult to open<span>5</span></div><div class="inquiry-row">Do not like clasp style<span>4</span></div><div class="inquiry-row">Color/Finish<span>4</span></div></div>
+      <div class="inquiry-card"><h4>Collab, Company &amp; F&amp;S</h4><div class="inquiry-count ic-pink">48 inquiries</div><div class="inquiry-row">Collaboration request<span>27</span></div><div class="inquiry-row">Notifications<span>20</span></div><div class="inquiry-row">Auto-reply email<span>17</span></div><div class="inquiry-row">Spam<span>2</span></div></div>
+      <div class="inquiry-card"><h4>Order Status</h4><div class="inquiry-count ic-amber">32 inquiries</div><div class="inquiry-row">Cancellation request<span>14</span></div><div class="inquiry-row">When will it be shipped?<span>10</span></div><div class="inquiry-row">Tracking Information<span>10</span></div><div class="inquiry-row">Order Confirmation<span>6</span></div><div class="inquiry-row">Edit order<span>6</span></div></div>
+      <div class="inquiry-card"><h4>Social Media</h4><div class="inquiry-count ic-purple">25 inquiries</div><div class="inquiry-row">Positive feedback<span>20</span></div><div class="inquiry-row">Neutral Feedback<span>5</span></div><div class="inquiry-row">Comment hidden<span>5</span></div></div>
+      <div class="inquiry-card"><h4>Product Inquiry</h4><div class="inquiry-count ic-sky">13 inquiries</div><div class="inquiry-row">Instructions / Guide<span>6</span></div><div class="inquiry-row">Promotion<span>4</span></div><div class="inquiry-row">Availability<span>3</span></div><div class="inquiry-row">Length or Size<span>3</span></div><div class="inquiry-row">Material<span>2</span></div></div>
+      <div class="inquiry-card"><h4>Order Issue</h4><div class="inquiry-count ic-orange">12 inquiries</div><div class="inquiry-row">Missing gift<span>12</span></div></div>
+      <div class="inquiry-card"><h4>Shipping</h4><div class="inquiry-count ic-teal">6 inquiries</div><div class="inquiry-row">Delivered but not received<span>4</span></div><div class="inquiry-row">Arrived damaged<span>2</span></div><div class="inquiry-row">Lost in transit<span>1</span></div><div class="inquiry-row">Delayed<span>1</span></div></div>
+      <div class="inquiry-card"><h4>Call</h4><div class="inquiry-count ic-blue">9 inquiries</div><div class="inquiry-row">Missed call/no voicemail<span>9</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Customer Satisfaction Survey Results</div>
+    <div class="section-subtitle">CSAT Score: 75% | Total Surveys: 8 responses</div>
+    <table><thead><tr><th>Date</th><th>Customer</th><th>Agent</th><th>Score</th><th>Comment</th></tr></thead><tbody>
+      <tr><td>2026-03-20</td><td>Denise Oliver</td><td>Merrhic</td><td><span class="score s2">2 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-19</td><td>Beth Carey</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-18</td><td>Odette Santos</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-17</td><td>Angelika Jegorova</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-17</td><td>merrilee vanstraelen</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-17</td><td>Nicola Jenkins</td><td>Karla</td><td><span class="score s1">1 ⭐</span></td><td>tracking numbers that don't exist!</td></tr>
+      <tr><td>2026-03-16</td><td>Laura Stade</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-16</td><td>Beth Keenen</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↩ Return Analysis</div>
+    <div class="section-subtitle">Total Returns: 43 requests processed this week</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Orders</div><div class="value">348</div></div>
+      <div class="metric-card"><div class="label">Return Helper Returns</div><div class="value">24</div></div>
+      <div class="metric-card red-card"><div class="label">Return Rate</div><div class="value">6.9%</div><div class="delta neg">Above Very Good benchmark</div></div>
+    </div>
+    <div class="reason-bar-wrap">
+      <div class="reason-row"><div class="reason-label">No longer needed</div><div class="reason-bar-bg"><div class="reason-bar" style="width:100%"></div></div><div class="reason-val">10</div></div>
+      <div class="reason-row"><div class="reason-label">Too Small</div><div class="reason-bar-bg"><div class="reason-bar" style="width:80%"></div></div><div class="reason-val">8</div></div>
+      <div class="reason-row"><div class="reason-label">Difficult to open</div><div class="reason-bar-bg"><div class="reason-bar" style="width:50%"></div></div><div class="reason-val">5</div></div>
+      <div class="reason-row"><div class="reason-label">Do not like clasp style</div><div class="reason-bar-bg"><div class="reason-bar" style="width:40%"></div></div><div class="reason-val">4</div></div>
+      <div class="reason-row"><div class="reason-label">Color/Finish</div><div class="reason-bar-bg"><div class="reason-bar" style="width:40%"></div></div><div class="reason-val">4</div></div>
+      <div class="reason-row"><div class="reason-label">Low Quality</div><div class="reason-bar-bg"><div class="reason-bar" style="width:30%"></div></div><div class="reason-val">3</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Trustpilot Reviews</div>
+    <div class="section-subtitle">Average Rating: 5.0 ⭐ | Total Reviews: 3 — Perfect week!</div>
+    <div class="tp-timeline">
+      <div class="tp-row pos"><div class="tp-date">2026-03-17</div><div class="tp-stars pos">5.0 ⭐</div><div class="tp-note">2 reviews received</div></div>
+      <div class="tp-row pos"><div class="tp-date">2026-03-20</div><div class="tp-stars pos">5.0 ⭐</div><div class="tp-note">1 review received</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⚠️ Disputes &amp; Chargebacks</div>
+    <div class="section-subtitle">Total Amount: $810.42</div>
+    <div class="metric-grid g3">
+      <div class="metric-card red-card"><div class="label">Total Shopify Chargebacks</div><div class="value">5</div></div>
+      <div class="metric-card amber-card"><div class="label">Under Review</div><div class="value">3</div></div>
+      <div class="metric-card amber-card"><div class="label">Needs Response</div><div class="value">2</div></div>
+    </div>
+    <table><thead><tr><th>Order</th><th>Date</th><th>Reason</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+      <tr><td>#117058</td><td>03-19-2026</td><td>Fraudulent</td><td>$145.95</td><td><span class="badge review">Under Review</span></td></tr>
+      <tr><td>#117058</td><td>03-19-2026</td><td>Fraudulent</td><td>$97.30</td><td><span class="badge review">Under Review</span></td></tr>
+      <tr><td>#118354</td><td>03-17-2026</td><td>Product Unacceptable</td><td>$248.18</td><td><span class="badge review">Under Review</span></td></tr>
+      <tr><td>#120210</td><td>03-22-2026</td><td>Product Unacceptable</td><td>$159.99</td><td><span class="badge needs">Needs Response</span></td></tr>
+      <tr><td>#120325</td><td>03-21-2026</td><td>Duplicate</td><td>$159.00</td><td><span class="badge needs">Needs Response</span></td></tr>
+    </tbody></table>
+    <div class="win-box"><strong>✅ Chargeback Won:</strong> Airwallex — March 16th product not received claim successfully defended.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WEEK 2 — MAR 9–15
+═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-w2">
+  <div class="report-header">
+    <h1>Weekly Report: March 9–15, 2026</h1>
+    <p class="week-label">Week 2 of March 2026</p>
+    <div class="header-pills">
+      <div class="pill blue">✉ Actual Workload: 289 tickets</div>
+      <div class="pill amber">↗ CSAT: 80%</div>
+      <div class="pill">⏱ FRT: 7h 12m</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💬 Communication Channel Breakdown</div>
+    <div class="section-subtitle">Total created: 593 | Actual workload: 289 tickets (304 feedback request emails excluded)</div>
+    <div class="channel-grid">
+      <div class="channel-card"><div class="ch-name">Email (Actual)</div><div class="ch-val">194</div><div class="ch-pct">67.1% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram DM</div><div class="ch-val">52</div><div class="ch-pct">18.0% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Phone</div><div class="ch-val">19</div><div class="ch-pct">6.6% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Mention</div><div class="ch-val">11</div><div class="ch-pct">3.8% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Facebook</div><div class="ch-val">7</div><div class="ch-pct">2.4% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Comment</div><div class="ch-val">5</div><div class="ch-pct">1.7% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">FB Messenger</div><div class="ch-val">1</div><div class="ch-pct">0.3% of workload</div></div>
+    </div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">CSAT Score</div><div class="value" style="color:var(--amber)">80%</div><div class="delta neg">–11.67% from last week</div></div>
+      <div class="metric-card"><div class="label">First Response Time</div><div class="value">7h 12m</div><div class="delta neu">Good response time</div></div>
+      <div class="metric-card"><div class="label">Positive Ratings (4–5★)</div><div class="value">8</div><div class="delta neu">Out of 10 responses</div></div>
+    </div>
+    <div class="followup-box">
+      <div class="fu-title">🔔 Feedback Request Campaign Active</div>
+      <p>304 feedback request emails sent this week. Actual customer workload: 289 tickets.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📂 Inquiry Breakdown by Category</div>
+    <div class="inquiry-grid">
+      <div class="inquiry-card"><h4>Feedback &amp; Suggestions</h4><div class="inquiry-count ic-blue">58 inquiries</div><div class="inquiry-row">Notifications<span>39</span></div><div class="inquiry-row">Auto-reply email<span>10</span></div><div class="inquiry-row">Spam<span>7</span></div><div class="inquiry-row">Wrong company<span>2</span></div></div>
+      <div class="inquiry-card"><h4>Returns</h4><div class="inquiry-count ic-red">42 inquiries</div><div class="inquiry-row">No longer needed<span>9</span></div><div class="inquiry-row">Too Small<span>8</span></div><div class="inquiry-row">Do not like clasp style<span>5</span></div><div class="inquiry-row">Wrong size / Fit<span>5</span></div><div class="inquiry-row">Color/Finish<span>4</span></div></div>
+      <div class="inquiry-card"><h4>Social Media</h4><div class="inquiry-count ic-purple">34 inquiries</div><div class="inquiry-row">Positive feedback<span>27</span></div><div class="inquiry-row">Neutral Feedback<span>4</span></div><div class="inquiry-row">Comment hidden<span>3</span></div></div>
+      <div class="inquiry-card"><h4>Order Status</h4><div class="inquiry-count ic-amber">30 inquiries</div><div class="inquiry-row">Tracking Information<span>23</span></div><div class="inquiry-row">When will it be shipped?<span>15</span></div><div class="inquiry-row">Order Confirmation<span>7</span></div><div class="inquiry-row">Edit order<span>7</span></div><div class="inquiry-row">Cancellation request<span>4</span></div></div>
+      <div class="inquiry-card"><h4>Product Inquiry</h4><div class="inquiry-count ic-sky">21 inquiries</div><div class="inquiry-row">Availability<span>9</span></div><div class="inquiry-row">Instructions / Guide<span>6</span></div><div class="inquiry-row">Length or Size<span>2</span></div><div class="inquiry-row">Promotion<span>2</span></div><div class="inquiry-row">Color<span>1</span></div></div>
+      <div class="inquiry-card"><h4>Collaboration &amp; Company</h4><div class="inquiry-count ic-pink">22 inquiries</div><div class="inquiry-row">Collaboration request<span>22</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Customer Satisfaction Survey Results</div>
+    <div class="section-subtitle">CSAT Score: 80% | 10 responses</div>
+    <table><thead><tr><th>Date</th><th>Customer</th><th>Agent</th><th>Score</th><th>Comment</th></tr></thead><tbody>
+      <tr><td>2026-03-16</td><td>Bill Gleason</td><td>Merrhic</td><td><span class="score s3">3 ⭐</span></td><td>disappointed that a replacement watch band was available</td></tr>
+      <tr><td>2026-03-13</td><td>Helen Donches</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>So far so good. I'll let you know once the transaction is complete.</td></tr>
+      <tr><td>2026-03-13</td><td>Divya Setia</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-13</td><td>Ayisha Ayisha</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-13</td><td>Iris M</td><td>Karla</td><td><span class="score s4">4 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-12</td><td>Toni Slone</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-12</td><td>Daljinderjit Patla</td><td>Karla</td><td><span class="score s1">1 ⭐</span></td><td>Yodel have told us they have not received parcel. I ordered this weeks ago in time for Mother's Day. So disappointed</td></tr>
+      <tr><td>2026-03-11</td><td>Gabrielle McDonald</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>Karla was so responsive and sensitive to fact that my order was not delivered to me. Her replacement alternative was so greatly appreciated!</td></tr>
+      <tr><td>2026-03-09</td><td>Steffany Gonzalez</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>2026-03-09</td><td>Maureen Taran</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↩ Return Analysis</div>
+    <div class="section-subtitle">28 returns this week</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Orders</div><div class="value">282</div></div>
+      <div class="metric-card"><div class="label">Return Requests</div><div class="value">28</div></div>
+      <div class="metric-card red-card"><div class="label">Return Rate</div><div class="value">9.93%</div><div class="delta neg">Above Average benchmark</div></div>
+    </div>
+    <div class="reason-bar-wrap">
+      <div class="reason-row"><div class="reason-label">Too Small</div><div class="reason-bar-bg"><div class="reason-bar" style="width:100%"></div></div><div class="reason-val">8</div></div>
+      <div class="reason-row"><div class="reason-label">No longer needed</div><div class="reason-bar-bg"><div class="reason-bar" style="width:75%"></div></div><div class="reason-val">6</div></div>
+      <div class="reason-row"><div class="reason-label">Wrong size / Fit</div><div class="reason-bar-bg"><div class="reason-bar" style="width:62%"></div></div><div class="reason-val">5</div></div>
+      <div class="reason-row"><div class="reason-label">Do not like clasp style</div><div class="reason-bar-bg"><div class="reason-bar" style="width:50%"></div></div><div class="reason-val">4</div></div>
+      <div class="reason-row"><div class="reason-label">Color/Finish</div><div class="reason-bar-bg"><div class="reason-bar" style="width:37%"></div></div><div class="reason-val">3</div></div>
+      <div class="reason-row"><div class="reason-label">Too big</div><div class="reason-bar-bg"><div class="reason-bar" style="width:37%"></div></div><div class="reason-val">3</div></div>
+    </div>
+    <div class="observation"><strong>Sizing Issues:</strong> Size-related returns (Too Small: 8, Too Big: 3, Wrong size/Fit: 5) account for 16 out of 28 returns (57.1%). Consider enhancing sizing guides.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Trustpilot Reviews</div>
+    <div class="section-subtitle">Average Rating: 4.0 ⭐ | Total Reviews: 5 — Strong week</div>
+    <div class="insights">
+      <div class="insight-row">✅ <div><strong>Strong Review Performance:</strong> 80% of reviews (4 out of 5) were 5-star ratings. Continue delivering exceptional customer service to maintain this positive momentum.</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⚠️ Disputes &amp; Chargebacks</div>
+    <div class="section-subtitle">5 disputes/chargebacks this week</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Shopify</div><div class="value">2</div><div class="delta neu">2 fraudulent — under review</div></div>
+      <div class="metric-card"><div class="label">Airwallex</div><div class="value">2</div><div class="delta neu">1 resolved, 1 partial delivery</div></div>
+      <div class="metric-card"><div class="label">PayPal</div><div class="value">1</div><div class="delta neu">Failed delivery — under review</div></div>
+    </div>
+    <table><thead><tr><th>Date</th><th>Order #</th><th>Customer</th><th>Reason</th><th>Gateway</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>2026-03-12</td><td>#117220</td><td>Marcos Rodriguez</td><td>Fraudulent</td><td>Shopify</td><td>Order has not been processed</td></tr>
+      <tr><td>2026-03-14</td><td>#118184</td><td>Victoria Abbadessa</td><td>Product not received</td><td>PayPal</td><td>Order failed to deliver</td></tr>
+      <tr><td>2026-03-14</td><td>#118922</td><td>SYLWIA Florkiewicz</td><td>Fraudulent</td><td>Shopify</td><td>No previous communication from customer</td></tr>
+      <tr><td>2026-03-16</td><td>#118687</td><td>Ute Potreck</td><td>Cancelled product</td><td>Airwallex</td><td>Order already returned, refund provided</td></tr>
+      <tr><td>2026-03-16</td><td>#117859</td><td>Nilda Cunha</td><td>Product not received</td><td>Airwallex</td><td>Partial delivery dispute</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WEEK 1 — MAR 2–8
+═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-w1">
+  <div class="report-header">
+    <h1>Weekly Report: March 2–8, 2026</h1>
+    <p class="week-label">Week 1 of March 2026</p>
+    <div class="header-pills">
+      <div class="pill blue">✉ Actual Workload: 310 tickets</div>
+      <div class="pill green">↗ CSAT: 91.67% — Best to date!</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💬 Communication Channel Breakdown</div>
+    <div class="section-subtitle">Total created: 789 | Actual workload: 310 tickets (479 FB Comments excluded)</div>
+    <div class="channel-grid">
+      <div class="channel-card"><div class="ch-name">Instagram DM</div><div class="ch-val">20</div><div class="ch-pct">6.5% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Phone</div><div class="ch-val">28</div><div class="ch-pct">9.0% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Comment</div><div class="ch-val">6</div><div class="ch-pct">1.9% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Mention</div><div class="ch-val">6</div><div class="ch-pct">1.9% of workload</div></div>
+      <div class="channel-card"><div class="ch-name">FB Messenger</div><div class="ch-val">3</div><div class="ch-pct">1.0% of workload</div></div>
+    </div>
+    <div class="metric-grid g3">
+      <div class="metric-card green-card"><div class="label">CSAT Score</div><div class="value">91.67%</div><div class="delta pos">Best CSAT score to date!</div></div>
+      <div class="metric-card"><div class="label">Survey Response Rate</div><div class="value">7.23%</div><div class="delta neg">Target: 20% — needs improvement</div></div>
+      <div class="metric-card"><div class="label">Positive Ratings (4–5★)</div><div class="value">11/12</div><div class="delta pos">91.7% positive</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📂 Inquiry Breakdown by Category</div>
+    <div class="section-subtitle">Total Inquiries: 747</div>
+    <div class="inquiry-grid">
+      <div class="inquiry-card"><h4>Social Media 🚀</h4><div class="inquiry-count ic-purple">468 inquiries</div><div class="inquiry-row">Positive feedback<span>461</span></div><div class="inquiry-note" style="font-size:11px;color:#16a34a;margin-top:6px;">📣 Massive social media engagement spike this week!</div></div>
+      <div class="inquiry-card"><h4>Returns</h4><div class="inquiry-count ic-red">68 inquiries</div><div class="inquiry-row">No longer needed<span>22</span></div><div class="inquiry-row">Too Small<span>13</span></div><div class="inquiry-row">Do not like clasp style<span>11</span></div><div class="inquiry-row">Low Quality<span>7</span></div><div class="inquiry-row">Color/Finish<span>5</span></div></div>
+      <div class="inquiry-card"><h4>Feedback &amp; Suggestions</h4><div class="inquiry-count ic-blue">61 inquiries</div><div class="inquiry-row">Notifications<span>43</span></div><div class="inquiry-row">Auto-reply email<span>14</span></div><div class="inquiry-row">Spam<span>4</span></div></div>
+      <div class="inquiry-card"><h4>Order Status</h4><div class="inquiry-count ic-amber">58 inquiries</div><div class="inquiry-row">When will it be shipped?<span>34</span></div><div class="inquiry-row">Tracking Information<span>16</span></div><div class="inquiry-row">Edit order<span>13</span></div><div class="inquiry-row">Order Confirmation<span>7</span></div><div class="inquiry-row">Cancellation request<span>7</span></div></div>
+      <div class="inquiry-card"><h4>Product Inquiry</h4><div class="inquiry-count ic-sky">28 inquiries</div><div class="inquiry-row">Instructions / Guide<span>7</span></div><div class="inquiry-row">Promotion<span>6</span></div><div class="inquiry-row">Pricing<span>6</span></div><div class="inquiry-row">Length or Size<span>5</span></div><div class="inquiry-row">Availability<span>3</span></div></div>
+      <div class="inquiry-card"><h4>Order Issue</h4><div class="inquiry-count ic-orange">19 inquiries</div><div class="inquiry-row">Missing gift<span>19</span></div></div>
+      <div class="inquiry-card"><h4>Call</h4><div class="inquiry-count ic-teal">14 inquiries</div><div class="inquiry-row">Missed call/no voicemail<span>14</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Customer Satisfaction Survey Results</div>
+    <div class="section-subtitle">CSAT Score: 91.67% | 12 responses from 166 sent</div>
+    <table><thead><tr><th>Date</th><th>Customer</th><th>Agent</th><th>Score</th><th>Comment</th></tr></thead><tbody>
+      <tr><td>3/7/2026</td><td>Atashi Roy</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/6/2026</td><td>Kristin Rager</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>The reps I worked with were wonderful and responsive. I didn't love the lengthy return process but it all worked out. Thank you!</td></tr>
+      <tr><td>3/6/2026</td><td>Marilyn Henderson</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/6/2026</td><td>Toral Chauhan</td><td>Karla</td><td><span class="score s4">4 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/6/2026</td><td>Iris M</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/5/2026</td><td>Rachel Ferrie</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/5/2026</td><td>Linda Bishop</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>I received very prompt replies. They solved the problem quickly.</td></tr>
+      <tr><td>3/3/2026</td><td>Antoinette Shuster</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/3/2026</td><td>Pandora Foreman</td><td>–</td><td><span class="score s5">5 ⭐</span></td><td>Great! Thanks for going above and beyond to help me with my Address change 🤗</td></tr>
+      <tr><td>3/3/2026</td><td>Mr R McLeary</td><td>Karla</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/2/2026</td><td>Jennifer Valdez</td><td>Merrhic</td><td><span class="score s5">5 ⭐</span></td><td>–</td></tr>
+      <tr><td>3/2/2026</td><td>Daniela Diaz</td><td>Karla</td><td><span class="score s3">3 ⭐</span></td><td>–</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↩ Return Analysis</div>
+    <div class="section-subtitle">33 returns processed — 7.40% return rate</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Orders</div><div class="value">446</div></div>
+      <div class="metric-card"><div class="label">Returns Processed</div><div class="value">33</div></div>
+      <div class="metric-card amber-card"><div class="label">Return Rate</div><div class="value">7.40%</div><div class="delta neg">Average benchmark (target: &lt;7%)</div></div>
+    </div>
+    <div class="reason-bar-wrap">
+      <div class="reason-row"><div class="reason-label">No longer needed</div><div class="reason-bar-bg"><div class="reason-bar" style="width:100%"></div></div><div class="reason-val">22</div></div>
+      <div class="reason-row"><div class="reason-label">Too Small</div><div class="reason-bar-bg"><div class="reason-bar" style="width:59%"></div></div><div class="reason-val">13</div></div>
+      <div class="reason-row"><div class="reason-label">Do not like clasp style</div><div class="reason-bar-bg"><div class="reason-bar" style="width:50%"></div></div><div class="reason-val">11</div></div>
+      <div class="reason-row"><div class="reason-label">Low Quality</div><div class="reason-bar-bg"><div class="reason-bar" style="width:32%"></div></div><div class="reason-val">7</div></div>
+      <div class="reason-row"><div class="reason-label">Color/Finish</div><div class="reason-bar-bg"><div class="reason-bar" style="width:23%"></div></div><div class="reason-val">5</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Trustpilot Reviews</div>
+    <div class="section-subtitle">Weekly Average: 3.33 ⭐ | Total Reviews: 12</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Reviews</div><div class="value">12</div></div>
+      <div class="metric-card amber-card"><div class="label">Average Rating</div><div class="value">3.33 ⭐</div><div class="delta neg">Below Feb average of 3.8</div></div>
+      <div class="metric-card red-card"><div class="label">Negative Reviews (1–2★)</div><div class="value">5</div><div class="delta neg">42% — needs attention</div></div>
+    </div>
+    <div class="focus-box">⚠️ 5 negative reviews (1–2 stars, 42%) this week. Continue proactive customer outreach to improve ratings. Rating breakdown: 5★: 3 (25%) | 4★: 4 (33%) | 2★: 3 (25%) | 1★: 2 (17%)</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⚠️ Disputes &amp; Chargebacks</div>
+    <div class="section-subtitle">6 total across Shopify, Airwallex and PayPal</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Shopify</div><div class="value">2</div><div class="delta neu">Credit not processed</div></div>
+      <div class="metric-card"><div class="label">Airwallex</div><div class="value">3</div><div class="delta neu">1 challenged, 2 RFI</div></div>
+      <div class="metric-card green-card"><div class="label">PayPal</div><div class="value">1</div><div class="delta pos">Resolved — customer refunded</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">✅ Weekly Wins &amp; Focus Areas</div>
+    <div class="win-box"><strong>Wins:</strong> CSAT reached 91.67% — best performance to date! 91.7% positive ratings. Strong social media engagement: 461 positive feedback comments.</div>
+    <div class="focus-box" style="margin-top:8px;"><strong>Focus Areas:</strong> Survey response rate only 7.23% — need to reach 20% target. Trust Pilot 3.33 average below Feb 3.8. Return rate 7.40% slightly above Very Good benchmark.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FEBRUARY 2026 — MONTHLY
+═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-feb-monthly">
+  <div class="report-header">
+    <h1>February 2026 — Monthly Report</h1>
+    <p class="week-label">February 1–28, 2026</p>
+    <div class="header-pills">
+      <div class="pill blue">✉ Workload: 1,489 tickets</div>
+      <div class="pill amber">↗ CSAT: 80.88%</div>
+      <div class="pill">⭐ Trustpilot: 3.8</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📊 January vs February Comparison</div>
+    <div class="section-subtitle">Key performance metrics comparison</div>
+    <div class="comparison-grid">
+      <div class="comp-card"><div class="comp-label">Workload Tickets</div><div class="comp-vals"><div class="comp-jan">Jan: 1,606</div><div class="comp-feb">1,489</div></div><div class="comp-delta pos">–117 (–7.3%) ✅</div></div>
+      <div class="comp-card"><div class="comp-label">CSAT Score</div><div class="comp-vals"><div class="comp-jan">Jan: 78.5</div><div class="comp-feb">80.88</div></div><div class="comp-delta pos">+2.4% ✅</div></div>
+      <div class="comp-card"><div class="comp-label">Trust Pilot Score</div><div class="comp-vals"><div class="comp-jan">Jan: 3.7</div><div class="comp-feb">3.8</div></div><div class="comp-delta pos">+0.1 ✅</div></div>
+      <div class="comp-card"><div class="comp-label">Total TP Reviews</div><div class="comp-vals"><div class="comp-jan">Jan: 26</div><div class="comp-feb">31</div></div><div class="comp-delta pos">+5 (+19.2%) ✅</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💬 Communication Channel Breakdown</div>
+    <div class="section-subtitle">Total tickets: 1,489</div>
+    <div class="channel-grid">
+      <div class="channel-card"><div class="ch-name">Emails</div><div class="ch-val">1,017</div><div class="ch-pct">68.3%</div></div>
+      <div class="channel-card"><div class="ch-name">Facebook Comments</div><div class="ch-val">224</div><div class="ch-pct">15.0%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram DM</div><div class="ch-val">80</div><div class="ch-pct">5.4%</div></div>
+      <div class="channel-card"><div class="ch-name">Phone</div><div class="ch-val">120</div><div class="ch-pct">8.1%</div></div>
+      <div class="channel-card"><div class="ch-name">FB Messenger</div><div class="ch-val">11</div><div class="ch-pct">0.7%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Comment</div><div class="ch-val">16</div><div class="ch-pct">1.1%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Mention</div><div class="ch-val">12</div><div class="ch-pct">0.8%</div></div>
+      <div class="channel-card"><div class="ch-name">Instagram Ad Comment</div><div class="ch-val">9</div><div class="ch-pct">0.6%</div></div>
+    </div>
+    <div class="metric-grid g3">
+      <div class="metric-card amber-card"><div class="label">CSAT Score</div><div class="value">80.88%</div><div class="delta pos">+2.38% from Jan</div></div>
+      <div class="metric-card"><div class="label">First Response Time</div><div class="value">5h 49m</div><div class="delta pos">Excellent</div></div>
+      <div class="metric-card"><div class="label">Resolution Time</div><div class="value">1d 11h</div><div class="delta pos">Excellent</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📂 Inquiry Breakdown by Category</div>
+    <div class="section-subtitle">Total Inquiries: 1,479</div>
+    <div class="inquiry-grid">
+      <div class="inquiry-card"><h4>Order Status</h4><div class="inquiry-count ic-amber">437 inquiries (29.5%)</div><div class="inquiry-row">When will it be shipped?<span>166</span></div><div class="inquiry-row">Tracking Information<span>146</span></div><div class="inquiry-row">Order Confirmation<span>63</span></div><div class="inquiry-row">Cancellation request<span>57</span></div><div class="inquiry-row">Edit order<span>14</span></div></div>
+      <div class="inquiry-card"><h4>Returns</h4><div class="inquiry-count ic-red">245 inquiries (16.6%)</div><div class="inquiry-row">Changed mind / No longer want<span>54</span></div><div class="inquiry-row">No longer needed<span>46</span></div><div class="inquiry-row">Too Small<span>30</span></div><div class="inquiry-row">Quality / Material not as expected<span>29</span></div><div class="inquiry-row">Low Quality<span>13</span></div></div>
+      <div class="inquiry-card"><h4>Social Media</h4><div class="inquiry-count ic-purple">239 inquiries (16.2%)</div><div class="inquiry-row">Positive feedback<span>114</span></div><div class="inquiry-row">Comment hidden<span>96</span></div><div class="inquiry-row">Neutral Feedback<span>29</span></div></div>
+      <div class="inquiry-card"><h4>Feedback &amp; Suggestions</h4><div class="inquiry-count ic-blue">207 inquiries</div><div class="inquiry-row">Notifications<span>98</span></div><div class="inquiry-row">Auto-reply email<span>64</span></div><div class="inquiry-row">Spam<span>44</span></div><div class="inquiry-row">Wrong company<span>1</span></div></div>
+      <div class="inquiry-card"><h4>Shipping</h4><div class="inquiry-count ic-teal">172 inquiries</div><div class="inquiry-row">Missing product(s)<span>92</span></div><div class="inquiry-row">Delivered but not received<span>25</span></div><div class="inquiry-row">Shipping Policy<span>20</span></div><div class="inquiry-row">Lost in transit<span>19</span></div><div class="inquiry-row">Arrived damaged<span>9</span></div></div>
+      <div class="inquiry-card"><h4>Product Inquiry</h4><div class="inquiry-count ic-sky">89 inquiries</div><div class="inquiry-row">Instructions / Guide<span>29</span></div><div class="inquiry-row">Availability<span>25</span></div><div class="inquiry-row">Length or Size<span>15</span></div><div class="inquiry-row">Promotion<span>8</span></div><div class="inquiry-row">Material<span>6</span></div></div>
+      <div class="inquiry-card"><h4>Call</h4><div class="inquiry-count ic-orange">22 inquiries</div><div class="inquiry-row">Missed call/no voicemail<span>22</span></div></div>
+      <div class="inquiry-card"><h4>Agent Follow Up</h4><div class="inquiry-count ic-green">18 inquiries</div><div class="inquiry-row">Dispute / Chargeback<span>12</span></div><div class="inquiry-row">Feedback Request<span>4</span></div><div class="inquiry-row">Feedback Negative<span>2</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Customer Satisfaction</div>
+    <div class="section-subtitle">CSAT Score: 80.88% | 63 survey responses</div>
+    <div class="metric-grid g3">
+      <div class="metric-card green-card"><div class="label">Positive Ratings (4–5★)</div><div class="value">87%</div><div class="delta pos">55 out of 63 surveys</div></div>
+      <div class="metric-card red-card"><div class="label">Negative Ratings (1–2★)</div><div class="value">11%</div><div class="delta neg">7 out of 63 surveys</div></div>
+      <div class="metric-card amber-card"><div class="label">5-Star Reviews</div><div class="value">81%</div><div class="delta pos">51 out of 63</div></div>
+    </div>
+    <div class="observation"><strong>Top Feedback Themes:</strong> Excellent and prompt customer service responses. Helpful and professional support team. Going above and beyond with phone follow-ups. Some concerns about shipping delays and return process difficulty.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">↩ Return Analysis</div>
+    <div class="section-subtitle">February 2026 Return Requests</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Orders</div><div class="value">2,440</div></div>
+      <div class="metric-card"><div class="label">Returns Processed</div><div class="value">147</div><div class="delta neg">+11 from January (+8.1%)</div></div>
+      <div class="metric-card amber-card"><div class="label">Return Rate</div><div class="value">5.86%</div><div class="delta neu">Very Good range (4–7%)</div></div>
+    </div>
+    <div class="observation"><strong>Return Rate Increased:</strong> Top reasons: "No longer needed" (46), "Changed mind" (54), sizing issues (42 combined). Action needed to reduce return rate while maintaining customer satisfaction.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🚚 Fulfillment Issues — February</div>
+    <div class="section-subtitle">18 cases total — primarily CNY-related shipping delays</div>
+    <div class="fulfillment-grid">
+      <div class="fulfillment-card"><div class="f-count">12</div><div class="f-label">Lost in Transit</div><div class="f-note">Investigation opened</div></div>
+      <div class="fulfillment-card"><div class="f-count">3</div><div class="f-label">Stuck in Customs</div><div class="f-note">Documentation assistance</div></div>
+      <div class="fulfillment-card"><div class="f-count">2</div><div class="f-label">Returned to Sender</div><div class="f-note">Redelivery coordinated</div></div>
+      <div class="fulfillment-card"><div class="f-count">1</div><div class="f-label">Counterfeit Postage</div><div class="f-note">USPS investigation</div></div>
+    </div>
+    <table><thead><tr><th>Date</th><th>Order #</th><th>Agent</th><th>Courier</th><th>Issue</th></tr></thead><tbody>
+      <tr><td>Feb 23</td><td>#117877</td><td>Merrhic</td><td>–</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 22</td><td>#117379</td><td>Karla</td><td>Yodel</td><td>Stuck in customs</td></tr>
+      <tr><td>Feb 27</td><td>#113748</td><td>Karla</td><td>USPS</td><td>Counterfeit Postage</td></tr>
+      <tr><td>Feb 20</td><td>#115586</td><td>Abdel</td><td>–</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 21</td><td>#117661</td><td>Karla</td><td>–</td><td>Stuck in customs</td></tr>
+      <tr><td>Feb 20</td><td>#110006</td><td>Karla</td><td>–</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 19</td><td>#114231</td><td>Karla</td><td>USPS</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 19</td><td>#117493</td><td>Merrhic</td><td>–</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 17</td><td>#113691</td><td>Karla</td><td>USPS</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 17</td><td>#116198</td><td>Karla</td><td>USPS</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 16</td><td>#116504</td><td>Merrhic</td><td>Royal Mail</td><td>Lost in transit</td></tr>
+      <tr><td>Feb 16</td><td>#19862</td><td>Abdel</td><td>UniUni</td><td>Returned to sender</td></tr>
+      <tr><td>Feb 10</td><td>#113040</td><td>Karla</td><td>Easy Express</td><td>Stuck in customs</td></tr>
+      <tr><td>Feb 10</td><td>#112123</td><td>Merrhic</td><td>UniUni</td><td>Returned to sender</td></tr>
+    </tbody></table>
+    <div class="active-matters"><strong>Primary Cause:</strong> CNY (Chinese New Year) holiday caused shipping delays and fulfillment issues, leading to higher customer disputes.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">⭐ Trustpilot — February</div>
+    <div class="section-subtitle">Current Score: 3.8 ⭐ (+0.1 from January)</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Total Reviews</div><div class="value">31</div><div class="delta pos">+5 from January</div></div>
+      <div class="metric-card amber-card"><div class="label">Average Rating</div><div class="value">4.16 ⭐</div></div>
+      <div class="metric-card green-card"><div class="label">5-Star Reviews</div><div class="value">58%</div><div class="delta pos">vs 35% in January</div></div>
+    </div>
+    <div class="win-box"><strong>Score Improved:</strong> Trust Pilot score increased from 3.7 to 3.8, showing positive momentum toward Q1 goal of 4.0. 58% of February reviews were 5-star ratings.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🎯 March 2026 Action Items</div>
+    <div class="action-grid">
+      <div class="action-item"><h5>📱 Monitor Live Chat AI</h5><p>Ensure AI provides accurate information and maintains quality standards</p></div>
+      <div class="action-item"><h5>📊 Increase CSAT Response Rate</h5><p>Target: Increase survey response rate to 20%</p></div>
+      <div class="action-item"><h5>😊 Improve Customer Satisfaction</h5><p>Target: Push CSAT score from 80.88% to 85%</p></div>
+      <div class="action-item"><h5>⭐ Improve Trust Pilot Reviews</h5><p>Target: Push TP score from 3.8 to 3.9</p></div>
+      <div class="action-item"><h5>↩ Reduce Refund &amp; Return Rate</h5><p>Explore options to reduce return volume. Focus on product descriptions, sizing guides, and customer expectations.</p></div>
+      <div class="action-item"><h5>✉ Continue Trust Pilot Outreach</h5><p>Continue inviting customers to rate us on Trust Pilot manually to maintain upward momentum</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     REFUNDS PAGE (Mar 23–30)
+═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-refunds">
+  <div class="report-header">
+    <h1>Refund Report — March 23–30, 2026</h1>
+    <p class="week-label">46 refunds processed</p>
+    <div class="header-pills">
+      <div class="pill red">💳 Total: $5,282.96</div>
+      <div class="pill blue">Full: $4,226.58</div>
+      <div class="pill">Partial: $718.33</div>
+      <div class="pill green">Store Credit: $338.05</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">💳 By Agent</div>
+    <div class="metric-grid g3">
+      <div class="metric-card"><div class="label">Abdel</div><div class="value" style="font-size:22px">$3,539.08</div><div class="delta neu">29 refunds</div></div>
+      <div class="metric-card"><div class="label">Karla</div><div class="value" style="font-size:22px">$1,221.19</div><div class="delta neu">13 refunds</div></div>
+      <div class="metric-card"><div class="label">Merrhic</div><div class="value" style="font-size:22px">$522.69</div><div class="delta neu">4 refunds</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📋 All Refunds</div>
+    <table><thead><tr><th>Date</th><th>Order #</th><th>Agent</th><th>Type</th><th>Amount</th><th>Reason</th></tr></thead><tbody>
+      <tr><td>23/03</td><td>#119507</td><td>Abdel</td><td>Full</td><td>$122.66</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#119360</td><td>Abdel</td><td>Full</td><td>$122.66</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#118508</td><td>Abdel</td><td>Full</td><td>$122.66</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#119019</td><td>Abdel</td><td>Full</td><td>$116.13</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#118793</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#116536</td><td>Abdel</td><td>Full</td><td>$122.66</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#117514</td><td>Abdel</td><td>Full</td><td>$109.60</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#119331</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#119756</td><td>Abdel</td><td>Full</td><td>$129.26</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#119020</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>23/03</td><td>#120683</td><td>Merrhic</td><td>Partial</td><td>$111.20</td><td>Cancelled – accidentally ordered</td></tr>
+      <tr><td>23/03</td><td>#120789</td><td>Karla</td><td>Partial</td><td>$6.00</td><td>Toolkit refund</td></tr>
+      <tr><td>24/03</td><td>#119440</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>24/03</td><td>#119372</td><td>Abdel</td><td>Full</td><td>$125.26</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>24/03</td><td>#119275</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>24/03</td><td>#119068</td><td>Abdel</td><td>Full</td><td>$122.36</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>24/03</td><td>#119759</td><td>Abdel</td><td>Full</td><td>$137.59</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>24/03</td><td>#120844</td><td>Karla</td><td>Partial</td><td>$111.20</td><td>Removed accidentally watch added</td></tr>
+      <tr><td>24/03</td><td>#116151</td><td>Karla</td><td>Store Credit</td><td>$136.48</td><td>Returned to US warehouse</td></tr>
+      <tr><td>24/03</td><td>#120882</td><td>Merrhic</td><td>Partial</td><td>$111.20</td><td>Duplicate order</td></tr>
+      <tr><td>26/03</td><td>#115960</td><td>Abdel</td><td>Full</td><td>$122.66</td><td>Returned to US warehouse</td></tr>
+      <tr><td>26/03</td><td>#119478</td><td>Abdel</td><td>Full</td><td>$102.28</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>26/03</td><td>#119764</td><td>Abdel</td><td>Full</td><td>$32.00</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>26/03</td><td>#119378</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>26/03</td><td>#118959</td><td>Abdel</td><td>Full</td><td>$207.86</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>26/03</td><td>#119123</td><td>Abdel</td><td>Full</td><td>$132.43</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>26/03</td><td>#116382</td><td>Karla</td><td>Store Credit</td><td>$149.48</td><td>Retainer to keep the watch</td></tr>
+      <tr><td>26/03</td><td>#120945</td><td>Karla</td><td>Partial</td><td>$14.59</td><td>Discount not applied</td></tr>
+      <tr><td>26/03</td><td>#120979</td><td>Karla</td><td>Partial</td><td>$111.20</td><td>Removed accidentally watch added</td></tr>
+      <tr><td>26/03</td><td>#120653</td><td>Karla</td><td>Full</td><td>$215.54</td><td>Cancelled – no longer wanted</td></tr>
+      <tr><td>26/03</td><td>#120367</td><td>Merrhic</td><td>Full</td><td>$165.00</td><td>Can't ship to Hawaii</td></tr>
+      <tr><td>27/03</td><td>#120095</td><td>Karla</td><td>Store Credit</td><td>$52.09</td><td>Retainer to keep the watch</td></tr>
+      <tr><td>29/03</td><td>#121072</td><td>Karla</td><td>Partial</td><td>$15.56</td><td>Discount not applied</td></tr>
+      <tr><td>29/03</td><td>#120651</td><td>Karla</td><td>Full</td><td>$137.75</td><td>Cancelled – no longer wanted</td></tr>
+      <tr><td>29/03</td><td>#120552</td><td>Karla</td><td>Partial</td><td>$18.00</td><td>Discount not applied</td></tr>
+      <tr><td>29/03</td><td>#121022</td><td>Karla</td><td>Full</td><td>$142.10</td><td>Cancelled – no longer wanted</td></tr>
+      <tr><td>29/03</td><td>#121145</td><td>Karla</td><td>Partial</td><td>$111.20</td><td>Removed accidentally watch added</td></tr>
+      <tr><td>30/03</td><td>#120913</td><td>Abdel</td><td>Partial</td><td>$56.99</td><td>Forgot to apply discount</td></tr>
+      <tr><td>30/03</td><td>#118628</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>30/03</td><td>#116174</td><td>Abdel</td><td>Full</td><td>$129.20</td><td>Returned to US warehouse</td></tr>
+      <tr><td>30/03</td><td>#119490</td><td>Abdel</td><td>Partial</td><td>$51.19</td><td>Glasses returned to US warehouse</td></tr>
+      <tr><td>30/03</td><td>#119214</td><td>Abdel</td><td>Full</td><td>$141.42</td><td>Returned to US warehouse</td></tr>
+      <tr><td>30/03</td><td>#119388</td><td>Abdel</td><td>Full</td><td>$125.70</td><td>Returned to US warehouse</td></tr>
+      <tr><td>30/03</td><td>#120173</td><td>Abdel</td><td>Full</td><td>$151.68</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>30/03</td><td>#120037</td><td>Abdel</td><td>Full</td><td>$150.43</td><td>Returned to EU warehouse</td></tr>
+      <tr><td>30/03</td><td>#121172</td><td>Merrhic</td><td>Full</td><td>$135.29</td><td>Cancellation – need bigger size</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<footer>
+  <div class="brand">NUAMŌRE</div>
+  <div>Timeless Elegance, Exceptional Service</div>
+  <div style="margin-top:5px;color:#aaa;">CS Management Dashboard • All Reports 2026</div>
+</footer>
+
+<script>
+// ── NAVIGATION ──────────────────────────────────────────────
+let charts = {};
+
+function toggleDD(id) {
+  document.querySelectorAll('.dropdown-menu').forEach(m => {
+    if (m.id !== 'menu-' + id.replace('dd-','')) m.classList.remove('open');
+  });
+  document.getElementById('menu-' + id.replace('dd-','')).classList.toggle('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.nav-dropdown')) {
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('open'));
+  }
+});
+
+function showPage(key) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + key).classList.add('active');
+  document.querySelectorAll('.dropdown-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('open'));
+
+  const labels = {
+    'w4':'Week Mar 23–29', 'w3':'Week Mar 16–22', 'w2':'Week Mar 9–15', 'w1':'Week Mar 2–8',
+    'feb-monthly':'February 2026', 'refunds':'Refund Reports'
+  };
+  document.getElementById('breadcrumb').textContent = 'Customer Service Reports • ' + (labels[key] || key);
+
+  setTimeout(() => initCharts(key), 50);
+  window.scrollTo(0,0);
+}
+
+// ── CHARTS ──────────────────────────────────────────────────
+const COLORS = ['#DDE3EF','#4A5A82','#22C55E','#F59E0B','#EF4444','#8B5CF6','#EC4899','#14B8A6','#F97316','#0EA5E9'];
+
+function makeBar(id, labels, data, colors) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor: colors || '#DDE3EF', borderColor: colors ? colors.map(()=>'#4A5A82') : '#4A5A82', borderWidth:1, borderRadius:5 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ y:{beginAtZero:true, grid:{color:'#F0F0F0'}, ticks:{font:{family:'DM Sans',size:11}}},
+               x:{grid:{display:false}, ticks:{font:{family:'DM Sans',size:11}}} } }
+  });
+}
+
+function makeHBar(id, labels, data) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor:COLORS.slice(0,labels.length), borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{beginAtZero:true, grid:{color:'#F0F0F0'}, ticks:{font:{family:'DM Sans',size:11}}},
+               y:{grid:{display:false}, ticks:{font:{family:'DM Sans',size:11}}} } }
+  });
+}
+
+function initCharts(key) {
+  if (key === 'w4') {
+    makeBar('c-w4-daily',
+      ['Mon 23','Tue 24','Wed 25','Thu 26','Fri 27','Sat 28','Sun 29'],
+      [98,271,112,96,205,0,49]);
+    makeHBar('c-w4-cat',
+      ['Call','Order Issue','After-sale Service','Shipping','Product Inquiry','Returns','Order Status','Collab/Company','Social Media','Feedback & Suggestions'],
+      [1,1,5,8,10,18,25,28,29,53]);
+  }
+}
+
+// Init default page charts
+initCharts('w4');
+</script>
+</body>
+</html>
